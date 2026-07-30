@@ -16,6 +16,9 @@ Electron release.
 - Work begins on the `native-rewrite` branch.
 - Existing Electron code remains the behavioral and fixture reference.
 - Qt Quick/QML is used for the application shell and Ink UI.
+- The installed Qt 6.8.3 MSVC 2022 toolchain is pinned as the initial native
+  baseline. A newer Qt line is adopted only after compatibility and performance
+  measurements justify the migration.
 - File handling, indexing, parsing, and other expensive work stay in C++.
 - The initial core preserves UTF-8 BOM and LF/CRLF format and uses atomic saves.
 - Qt WebEngine is excluded from the default architecture pending measurement.
@@ -25,6 +28,8 @@ Electron release.
 - Native rewrite roadmap and performance budgets.
 - Architecture decision records.
 - CMake/Qt application skeleton.
+- Repeatable Windows build and test scripts.
+- A least-privilege Windows native CI workflow with immutable action revisions.
 - Ink UI theme tokens and accessible button component.
 - `DocumentFile` UTF-8 loading and atomic saving foundation.
 - Qt Test coverage for UTF-8 BOM, CRLF preservation, normalization, and missing
@@ -36,11 +41,16 @@ Electron release.
 - Source structure and configuration were reviewed manually.
 - Existing TypeScript type checking passes.
 - Existing Electron tests pass: 12 files and 86 tests.
+- The Qt 6.8.3 release application compiles with MSVC 19.44.
+- The native application remains alive during a three-second offscreen smoke test
+  without QML runtime errors.
+- Native core tests pass under CTest.
 - Existing unit tests exposed a stale hard-coded `1.1.2` update-manifest
   expectation. The assertion now follows `package.json` so release metadata cannot
   silently drift after future version updates.
-- Build verification is pending because CMake and Qt are not installed on the
-  current Windows workstation.
+- Visual Studio 2022 Build Tools, CMake, and Qt 6.8.3 were found on the current
+  Windows workstation outside PATH; native build verification now uses their
+  absolute tool paths.
 
 ### Known gaps
 
@@ -52,3 +62,80 @@ Electron release.
 
 Install the pinned build toolchain, compile the skeleton, run the core tests, and
 record baseline startup and memory measurements.
+
+## 2026-07-30 — Steps 1–9 native foundation pass
+
+### Objective
+
+Turn the Qt skeleton into a verifiable vertical slice: safe documents, responsive
+editing, native preview, asynchronous workspace discovery, original Ink UI
+interactions, portable packaging, and measurable release gates.
+
+### Added
+
+- Direct `QQuickTextDocument` attachment so typing does not copy the full document
+  through QML on each keystroke.
+- Debounced Markdown syntax highlighting, word statistics, recovery writes, and
+  native GFM preview.
+- Edit, Split, and Read modes with a large-document preview safety threshold.
+- Recovery journals with UUID validation, atomic writes, listing, reading, and
+  cleanup after a successful save.
+- Asynchronous workspace scanning, generated-folder and symlink exclusions, a
+  25,000-file safety ceiling, file-list filtering, and workspace tests.
+- Collapsible Ink sidebar with keyboard access, purposeful motion, and reliable
+  `Ctrl++`, `Ctrl+=`, `Ctrl+-`, and `Ctrl+0` zoom handling.
+- Command-line Markdown path handling for operating-system Open With workflows.
+- A discard confirmation before opening another file over unsaved work.
+- CMake installation deployment, a self-contained Windows x64 portable ZIP, and a
+  repeatable Release performance script.
+- QML type registration and singleton metadata that are visible to `qmllint`.
+- Native CI gates for build, three test executables, QML lint, portable staging,
+  and staged-application smoke testing.
+
+### Defects found by verification
+
+- A rich-text `Text` item used an unsupported selection property. Compilation
+  succeeded but QML root creation failed. The property was removed, QML metadata
+  was corrected, and `qmllint` became a required gate.
+- The first portable layout placed `Inkstill.exe` outside the Qt DLL directory,
+  causing clean machines to report a missing DLL. The executable now installs to
+  `bin` alongside runtime libraries and passes a clean-PATH smoke test.
+- The first C++ startup-file bridge invoked a QML method indirectly and did not
+  open the file. It now resolves the native `DocumentController` and queues the
+  local URL after component construction. A real README path changed the window
+  title to `README.md — Inkstill`.
+
+### Verification
+
+- MSVC Release build passes with Qt 6.8.3.
+- Three native CTest executables pass: document file, recovery store, and workspace
+  scanner.
+- `inkstill_native_qmllint` completes without warnings.
+- Source privacy scan found no private keys, access tokens, credential assignments,
+  or user-profile absolute paths.
+- `git diff --check` passes.
+- The portable application starts for three seconds with Qt removed from `PATH`.
+- Windows portable ZIP: approximately 32.25 MB compressed and 83.04 MB extracted.
+- First rendered frame: 277 ms on the current workstation.
+- Rendered idle working set: 88.94 MB.
+- Two-second idle CPU sample: 0%.
+
+### Known gaps
+
+- The 88.94 MB working set passes the 90 MB budget narrowly and requires continued
+  profiling.
+- The extracted package exceeds the 80 MB target by about 3 MB. The largest item
+  is the software OpenGL fallback, retained for compatibility until GPU fallback
+  coverage proves it can be removed safely.
+- Native preview does not yet provide full CommonMark compatibility, per-language
+  code tokens, math, image policy, or diagram rendering.
+- Tabs, external-change conflict review, find/replace, FTS5, backlinks, tags,
+  export, updater, signed installers, macOS, and Linux packaging remain parity
+  milestones.
+
+### Next
+
+Benchmark and select the incremental Markdown parser; implement fenced-code language
+detection and token coloring, then add image and math renderers behind safe,
+cacheable interfaces. In parallel, replace the workspace filter with persistent
+SQLite FTS5 indexing and link-graph extraction.

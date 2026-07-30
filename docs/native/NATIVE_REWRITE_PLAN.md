@@ -7,7 +7,7 @@ Working branch: `native-rewrite`
 ## Product intent
 
 Rebuild Inkstill as a fast, calm, local-first desktop product using C++20 and
-Qt 6.11. The rewrite must preserve ordinary Markdown files, keep user work safe,
+Qt 6.8.3. The rewrite must preserve ordinary Markdown files, keep user work safe,
 and establish an original Inkstill interface language rather than copying another
 product's visual assets or component shapes.
 
@@ -125,3 +125,21 @@ The native application replaces the Electron application only when:
 6. Signed installers pass native installation and update tests.
 
 No Electron source is deleted during the parallel rewrite.
+
+## Nine-step execution record
+
+| Step | Scope | Current state |
+| ---: | --- | --- |
+| 1 | Pin CMake, Qt, and MSVC toolchain | complete |
+| 2 | Build, test, smoke test, and Windows CI | complete |
+| 3 | Safe UTF-8 file core, atomic save, recovery | foundation complete |
+| 4 | Native editor, direct document binding, highlighting | foundation complete |
+| 5 | Native Edit/Split/Read preview | basic GFM complete; advanced renderers pending |
+| 6 | Async workspace scan and file filtering | foundation complete; FTS5 and graph pending |
+| 7 | Ink UI tokens, accessible controls, zoom, collapsible sidebar | foundation complete |
+| 8 | Self-contained Windows portable packaging | complete; signing/updater pending |
+| 9 | Tests, lint, privacy scan, package smoke, performance gates | initial gate complete |
+
+“Foundation complete” means the architectural path is implemented and verified,
+not that the native application has reached Electron feature parity. The migration
+and release gate above remains authoritative.

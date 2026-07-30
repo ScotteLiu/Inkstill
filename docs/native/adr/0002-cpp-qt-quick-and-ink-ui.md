@@ -13,6 +13,8 @@ would weaken the performance objective.
 ## Decision
 
 - Use C++20 for application services and performance-sensitive work.
+- Pin the initial product baseline to the installed Qt 6.8.3 toolchain. Upgrade
+  only after the newer line passes the same compatibility and performance gates.
 - Use Qt Quick/QML for the application shell and reusable Ink UI components.
 - Use Qt Quick Controls as behavioral foundations, then apply original Inkstill
   tokens, visuals, and motion.

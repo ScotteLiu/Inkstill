@@ -1,0 +1,54 @@
+name: Native Windows foundation
+
+on:
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'scripts/native-*.ps1'
+      - '.github/workflows/native-windows.yml'
+  push:
+    branches: [main, native-rewrite]
+    paths:
+      - 'native/**'
+      - 'scripts/native-*.ps1'
+      - '.github/workflows/native-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Qt 6.8.3
+        uses: jurplel/install-qt-action@c6c7281365daef91a238e1c2ddce4eaa94a2991d # v4.1.1
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Configure
+        run: cmake -S native -B native/build-ci -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build native/build-ci --config Release --parallel
+      - name: Test
+        run: ctest --test-dir native/build-ci -C Release --output-on-failure
+      - name: Lint QML
+        run: cmake --build native/build-ci --config Release --target inkstill_native_qmllint
+      - name: Stage portable application
+        run: cmake --install native/build-ci --config Release --prefix native/stage
+      - name: Smoke test staged application
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QSG_RHI_BACKEND = 'software'
+          $process = Start-Process native/stage/bin/Inkstill.exe -PassThru
+          Start-Sleep -Seconds 3
+          $process.Refresh()
+          if ($process.HasExited) {
+            throw "Staged Inkstill exited with code $($process.ExitCode)"
+          }
+          Stop-Process -Id $process.Id

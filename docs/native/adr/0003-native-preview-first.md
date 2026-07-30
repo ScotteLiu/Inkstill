@@ -1,7 +1,7 @@
 # ADR 0003: Prefer a native preview pipeline
 
 Date: 2026-07-30  
-Status: proposed
+Status: accepted
 
 ## Context
 
@@ -29,3 +29,11 @@ approved.
 - Full diagram compatibility may arrive later than basic Markdown preview.
 - The renderer interface must permit an optional fallback without coupling the
   document core to a browser engine.
+
+## Initial implementation
+
+The first slice uses `QTextDocument::MarkdownDialectGitHub` and native rich-text
+layout with a 180 ms debounce. Preview work pauses above a 2,000,000-character
+safety threshold. This validates the no-WebEngine architecture; CommonMark edge
+cases, code token coloring, math, images, and diagrams remain separate renderer
+milestones.

@@ -88,7 +88,9 @@ void DocumentFileTest::rejectsInvalidUtf8()
 
     QFile file(path);
     QVERIFY(file.open(QIODevice::WriteOnly));
-    const QByteArray invalidUtf8{static_cast<char>(0xC3), static_cast<char>(0x28)};
+    QByteArray invalidUtf8;
+    invalidUtf8.append(static_cast<char>(0xC3));
+    invalidUtf8.append(static_cast<char>(0x28));
     QCOMPARE(file.write(invalidUtf8), invalidUtf8.size());
     file.close();
 
