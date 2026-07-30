@@ -32,6 +32,18 @@ qt_add_library(inkstill_core STATIC
 target_link_libraries(inkstill_core PUBLIC Qt6::Core)
 target_include_directories(inkstill_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+qt_add_library(inkstill_markdown STATIC
+  src/markdown/CodeSyntax.cpp
+  src/markdown/CodeSyntax.h
+  src/markdown/MarkdownPreviewRenderer.cpp
+  src/markdown/MarkdownPreviewRenderer.h
+  src/markdown/MathRenderer.cpp
+  src/markdown/MathRenderer.h
+)
+
+target_link_libraries(inkstill_markdown PUBLIC Qt6::Core Qt6::Gui)
+target_include_directories(inkstill_markdown PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
 qt_add_executable(inkstill_native
   src/main.cpp
 )
@@ -62,6 +74,7 @@ qt_add_qml_module(inkstill_native
 target_link_libraries(inkstill_native
   PRIVATE
     inkstill_core
+    inkstill_markdown
     Qt6::Core
     Qt6::Concurrent
     Qt6::Gui
@@ -73,6 +86,7 @@ target_include_directories(inkstill_native
   PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/editor"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/markdown"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/workspace"
 )
 

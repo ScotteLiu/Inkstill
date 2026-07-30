@@ -1,5 +1,7 @@
 #include "editor/MarkdownHighlighter.h"
 
+#include "markdown/CodeSyntax.h"
+
 #include <QColor>
 #include <QFont>
 #include <QTextDocument>
@@ -63,19 +65,47 @@ MarkdownHighlighter::MarkdownHighlighter(QTextDocument *document)
 
 void MarkdownHighlighter::highlightBlock(const QString &text)
 {
-    constexpr int codeBlockState = 1;
-    const QRegularExpression fence(QStringLiteral(R"(^\s{0,3}(```+|~~~+))"));
-    const bool isFence = fence.match(text).hasMatch();
+    constexpr int codeBlockStateBase = 100;
+    constexpr int tildeFenceOffset = 32;
+    const QRegularExpression fence(
+        QStringLiteral(R"(^\s{0,3}(`{3,}|~{3,})\s*([A-Za-z0-9_+#.-]*))"));
+    const auto fenceMatch = fence.match(text);
 
-    if (previousBlockState() == codeBlockState) {
-        setFormat(0, text.size(), isFence ? m_fenceFormat : m_codeBlockFormat);
-        setCurrentBlockState(isFence ? -1 : codeBlockState);
+    if (previousBlockState() >= codeBlockStateBase) {
+        const int encoded = previousBlockState() - codeBlockStateBase;
+        const bool tildeFence = encoded >= tildeFenceOffset;
+        const int languageValue = encoded % tildeFenceOffset;
+        const bool closesFence = fenceMatch.hasMatch()
+            && fenceMatch.captured(1).at(0) == (tildeFence ? u'~' : u'`');
+        if (closesFence) {
+            setFormat(0, text.size(), m_fenceFormat);
+            setCurrentBlockState(-1);
+            return;
+        }
+
+        setFormat(0, text.size(), m_codeBlockFormat);
+        const auto language = static_cast<CodeLanguage>(languageValue);
+        for (const CodeSpan &span : CodeSyntax::highlightLine(text, language)) {
+            QTextCharFormat format = m_codeBlockFormat;
+            format.merge(span.format);
+            setFormat(
+                static_cast<int>(span.start),
+                static_cast<int>(span.length),
+                format);
+        }
+        setCurrentBlockState(previousBlockState());
         return;
     }
 
-    if (isFence) {
+    if (fenceMatch.hasMatch()) {
+        const CodeLanguage language =
+            CodeSyntax::languageFromName(fenceMatch.captured(2));
+        const bool tildeFence = fenceMatch.captured(1).at(0) == u'~';
         setFormat(0, text.size(), m_fenceFormat);
-        setCurrentBlockState(codeBlockState);
+        setCurrentBlockState(
+            codeBlockStateBase
+            + static_cast<int>(language)
+            + (tildeFence ? tildeFenceOffset : 0));
         return;
     }
 

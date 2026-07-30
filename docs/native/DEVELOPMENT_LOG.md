@@ -147,3 +147,67 @@ and passed QML lint, but Qt rejected the relative portable staging prefix while
 generating `qt.conf`. The workflow now constructs an absolute staging path from
 `GITHUB_WORKSPACE`, matching the already successful local packaging script. This
 was a CI portability defect, not a compiler, test, or application-runtime failure.
+
+## 2026-07-30 — Native rich-content renderer
+
+### Objective
+
+Close the most visible preview gaps without introducing Qt WebEngine: fenced-code
+language feedback, token coloring, common mathematical notation, and safe local
+images.
+
+### Added
+
+- A shared code-language alias table and native token scanner used by both source
+  highlighting and rendered fenced code.
+- Sixteen recognized language families with visible fence labels.
+- An escaped, recursive native math subset for Greek symbols, operators, fractions,
+  roots, named operators, styles, subscripts, and superscripts.
+- Inline, display, parenthesized, bracketed, and legacy standalone bracket formula
+  recognition outside code regions.
+- A local-image policy that blocks network sources, missing files, traversal outside
+  the document folder, files above 20 MB, unsupported raster formats, invalid
+  dimensions, and decoded images above 100 million pixels.
+- Proportional 680-pixel preview caps for oversized images without upscaling small
+  images or overriding an author's explicit HTML width.
+- A compact preview notice for blocked images and direct Edit/Split/Read shortcuts.
+
+### Defects found by verification
+
+- `QSyntaxHighlighter` formats did not survive `QTextDocument::toHtml()`. Rendered
+  code now receives formats through `QTextCursor`, while the editor keeps the
+  incremental highlighter.
+- The first image-size rewrite inserted attributes after the self-closing slash and
+  selected a field-width overload of `QString::arg`. Chained substitutions and an
+  insertion point before `/>` now produce valid dimensions.
+- The first YAML key expression could request an unmatched capture for quoted
+  values. JSON and YAML key rules are now separate and every emitted span is
+  range-validated by a regression test.
+
+### Verification
+
+- Four native CTest executables pass, including the new renderer suite.
+- `inkstill_native_qmllint` completes without warnings.
+- Large preview images preserve their aspect ratio and small images retain their
+  intrinsic size.
+- Remote and escaping image URLs do not survive into rendered HTML.
+- DPI-aware visual inspection confirms a centered 760-pixel reading column with no
+  horizontal preview scrolling; a 680-pixel logical image cap remains inside it.
+- A clean-`PATH` packaged executable smoke test passes.
+- Current Windows package: 32.32 MB compressed and 83.21 MB extracted.
+- First rendered frame: 279 ms; rendered idle working set: 86.97 MB; two-second
+  idle CPU sample: 0%.
+- The repository privacy scan passes for all 149 tracked and unignored files.
+
+### Known gaps
+
+- The native math subset is intentionally not a complete TeX engine.
+- Image access is document-folder scoped until a workspace-root permission model is
+  implemented.
+- Diagram rendering and incremental parsing of very large documents remain future
+  milestones.
+
+### Next
+
+Add persistent SQLite FTS5 workspace indexing and link-graph extraction, then
+measure active typing and preview latency against the published performance budgets.

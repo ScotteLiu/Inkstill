@@ -41,27 +41,50 @@ ApplicationWindow {
 
     Shortcut {
         sequence: StandardKey.ZoomIn
+        context: Qt.ApplicationShortcut
         onActivated: window.zoomBy(1)
     }
 
     Shortcut {
         sequence: "Ctrl+="
+        context: Qt.ApplicationShortcut
         onActivated: window.zoomBy(1)
     }
 
     Shortcut {
         sequence: StandardKey.ZoomOut
+        context: Qt.ApplicationShortcut
         onActivated: window.zoomBy(-1)
     }
 
     Shortcut {
         sequence: "Ctrl+0"
+        context: Qt.ApplicationShortcut
         onActivated: window.editorFontSize = 18
     }
 
     Shortcut {
         sequence: "Ctrl+Shift+B"
+        context: Qt.ApplicationShortcut
         onActivated: window.sidebarExpanded = !window.sidebarExpanded
+    }
+
+    Shortcut {
+        sequence: "Ctrl+1"
+        context: Qt.ApplicationShortcut
+        onActivated: window.viewMode = "edit"
+    }
+
+    Shortcut {
+        sequence: "Ctrl+2"
+        context: Qt.ApplicationShortcut
+        onActivated: window.viewMode = "split"
+    }
+
+    Shortcut {
+        sequence: "Ctrl+3"
+        context: Qt.ApplicationShortcut
+        onActivated: window.viewMode = "read"
     }
 
     DocumentController {
@@ -372,24 +395,60 @@ ApplicationWindow {
                         visible: window.viewMode !== "edit"
                         color: InkTheme.paper
 
-                        ScrollView {
+                        ColumnLayout {
                             anchors.fill: parent
-                            contentWidth: availableWidth
+                            spacing: 0
 
-                            Text {
-                                width: Math.min(
-                                    parent.width - InkTheme.space8 * 2,
-                                    InkTheme.writingMeasure)
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                topPadding: InkTheme.space8
-                                bottomPadding: InkTheme.space8
-                                text: documentController.previewHtml
-                                textFormat: Text.RichText
-                                color: InkTheme.ink
-                                font.pixelSize: Math.max(13, window.editorFontSize - 1)
-                                wrapMode: Text.Wrap
-                                onLinkActivated: function(link) {
-                                    documentController.inspectExternalLink(link)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: previewNoticeText.implicitHeight + InkTheme.space3 * 2
+                                visible: documentController.previewNotice.length > 0
+                                color: InkTheme.sidebar
+
+                                Text {
+                                    id: previewNoticeText
+
+                                    anchors.fill: parent
+                                    anchors.margins: InkTheme.space3
+                                    text: documentController.previewNotice
+                                    color: InkTheme.inkSecondary
+                                    font.pixelSize: 12
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            ScrollView {
+                                id: previewScroll
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                contentWidth: availableWidth
+                                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                                Item {
+                                    width: previewScroll.availableWidth
+                                    implicitHeight: previewText.implicitHeight
+
+                                    Text {
+                                        id: previewText
+
+                                        width: Math.max(
+                                            1,
+                                            Math.min(
+                                                parent.width - InkTheme.space8 * 2,
+                                                InkTheme.writingMeasure))
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        topPadding: InkTheme.space8
+                                        bottomPadding: InkTheme.space8
+                                        text: documentController.previewHtml
+                                        textFormat: Text.RichText
+                                        color: InkTheme.ink
+                                        font.pixelSize: Math.max(13, window.editorFontSize - 1)
+                                        wrapMode: Text.Wrap
+                                        onLinkActivated: function(link) {
+                                            documentController.inspectExternalLink(link)
+                                        }
+                                    }
                                 }
                             }
                         }

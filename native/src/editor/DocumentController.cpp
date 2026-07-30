@@ -1,6 +1,7 @@
 #include "editor/DocumentController.h"
 
 #include "editor/MarkdownHighlighter.h"
+#include "markdown/MarkdownPreviewRenderer.h"
 
 #include <QFileInfo>
 #include <QQuickTextDocument>
@@ -80,6 +81,11 @@ QString DocumentController::statusMessage() const
 QString DocumentController::previewHtml() const
 {
     return m_previewHtml;
+}
+
+QString DocumentController::previewNotice() const
+{
+    return m_previewNotice;
 }
 
 bool DocumentController::previewEnabled() const
@@ -270,6 +276,10 @@ void DocumentController::updatePreview()
             "<h2>Preview paused</h2>"
             "<p>This document is larger than the live-preview safety threshold. "
             "Editing and saving remain available.</p>");
+        if (!m_previewNotice.isEmpty()) {
+            m_previewNotice.clear();
+            emit previewNoticeChanged();
+        }
         if (m_previewHtml != message) {
             m_previewHtml = message;
             emit previewHtmlChanged();
@@ -277,14 +287,20 @@ void DocumentController::updatePreview()
         return;
     }
 
-    QTextDocument preview;
-    preview.setMarkdown(markdown, QTextDocument::MarkdownDialectGitHub);
-    const QString html = preview.toHtml();
-    if (m_previewHtml == html) {
-        return;
+    const PreviewRenderResult rendered =
+        MarkdownPreviewRenderer::render(markdown, m_filePath);
+    const QString notice = rendered.blockedImages > 0
+        ? QStringLiteral("%1 image(s) blocked by the local preview policy.")
+              .arg(rendered.blockedImages)
+        : QString();
+    if (m_previewNotice != notice) {
+        m_previewNotice = notice;
+        emit previewNoticeChanged();
     }
-    m_previewHtml = html;
-    emit previewHtmlChanged();
+    if (m_previewHtml != rendered.html) {
+        m_previewHtml = rendered.html;
+        emit previewHtmlChanged();
+    }
 }
 
 void DocumentController::writeRecovery()

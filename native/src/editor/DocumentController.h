@@ -30,6 +30,7 @@ class DocumentController : public QObject
     Q_PROPERTY(QString lineEndingLabel READ lineEndingLabel NOTIFY formatChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(QString previewHtml READ previewHtml NOTIFY previewHtmlChanged)
+    Q_PROPERTY(QString previewNotice READ previewNotice NOTIFY previewNoticeChanged)
     Q_PROPERTY(bool previewEnabled READ previewEnabled WRITE setPreviewEnabled NOTIFY previewEnabledChanged)
 
 public:
@@ -45,6 +46,7 @@ public:
     [[nodiscard]] QString lineEndingLabel() const;
     [[nodiscard]] QString statusMessage() const;
     [[nodiscard]] QString previewHtml() const;
+    [[nodiscard]] QString previewNotice() const;
     [[nodiscard]] bool previewEnabled() const;
     void setPreviewEnabled(bool enabled);
 
@@ -62,6 +64,7 @@ signals:
     void formatChanged();
     void statusMessageChanged();
     void previewHtmlChanged();
+    void previewNoticeChanged();
     void previewEnabledChanged();
 
 private:
@@ -84,6 +87,7 @@ private:
     QString m_filePath;
     QString m_statusMessage;
     QString m_previewHtml;
+    QString m_previewNotice;
     DocumentFormat m_format;
     bool m_loading = false;
     bool m_dirty = false;
