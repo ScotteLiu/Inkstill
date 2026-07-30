@@ -154,6 +154,10 @@ describe('update primitives', () => {
       resolve(process.cwd(), 'site', 'updates', 'windows-preview.json'),
       'utf8',
     ));
-    expect(parseUpdateChannelManifest(published)?.version).toBe('1.1.2');
+    const packageMetadata = JSON.parse(readFileSync(
+      resolve(process.cwd(), 'package.json'),
+      'utf8',
+    ));
+    expect(parseUpdateChannelManifest(published)?.version).toBe(packageMetadata.version);
   });
 });

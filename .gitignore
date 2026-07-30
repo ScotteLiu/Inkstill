@@ -20,5 +20,7 @@ release/THIRD_PARTY_LICENSES.md
 *.key
 .idea/
 .vscode/
+native/build/
+native/build-*/
 Thumbs.db
 .DS_Store
