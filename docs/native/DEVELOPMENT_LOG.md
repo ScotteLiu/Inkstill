@@ -139,3 +139,11 @@ Benchmark and select the incremental Markdown parser; implement fenced-code lang
 detection and token coloring, then add image and math renderers behind safe,
 cacheable interfaces. In parallel, replace the workspace filter with persistent
 SQLite FTS5 indexing and link-graph extraction.
+
+## 2026-07-30 — Windows CI staging correction
+
+The first remote native run built successfully, passed all three CTest executables,
+and passed QML lint, but Qt rejected the relative portable staging prefix while
+generating `qt.conf`. The workflow now constructs an absolute staging path from
+`GITHUB_WORKSPACE`, matching the already successful local packaging script. This
+was a CI portability defect, not a compiler, test, or application-runtime failure.

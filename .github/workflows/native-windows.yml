@@ -39,7 +39,10 @@ jobs:
       - name: Lint QML
         run: cmake --build native/build-ci --config Release --target inkstill_native_qmllint
       - name: Stage portable application
-        run: cmake --install native/build-ci --config Release --prefix native/stage
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'native/stage'
+          cmake --install native/build-ci --config Release --prefix $stage
       - name: Smoke test staged application
         shell: pwsh
         run: |
